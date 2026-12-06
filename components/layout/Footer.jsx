@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { CATEGORIES } from "@/lib/tools";
+
+export default function Footer() {
+  return (
+    <footer className="bg-film text-film-paper mt-32">
+      <div className="mx-auto max-w-[1400px] px-5 sm:px-8 py-20">
+        <div className="grid md:grid-cols-[1.4fr_1fr_1fr] gap-12">
+          <div>
+            <div className="flex items-center gap-2.5 mb-5">
+              <span className="w-7 h-7 rounded-full bg-film-paper text-film grid place-items-center text-[13px] font-serif">V</span>
+              <span className="text-[15px] font-medium">Vertual</span>
+            </div>
+            <p className="serif text-3xl font-light leading-tight max-w-sm">
+              Every creative tool, running where your files already are.
+            </p>
+            <p className="mt-6 text-sm text-film-paper/50 max-w-sm">
+              No sign-up, no upload, no API keys. Everything is processed on your device and nothing ever leaves it.
+            </p>
+          </div>
+
+          <div>
+            <p className="eyebrow text-film-paper/40 mb-5">Categories</p>
+            <ul className="space-y-2.5 text-sm text-film-paper/70">
+              {CATEGORIES.slice(0, 6).map((c) => (
+                <li key={c.id}>
+                  <Link href={`/category/${c.id}`} className="link-sweep hover:text-film-paper">{c.name}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <p className="eyebrow text-film-paper/40 mb-5">Vertual</p>
+            <ul className="space-y-2.5 text-sm text-film-paper/70">
+              <li><Link href="/tools" className="link-sweep hover:text-film-paper">All tools</Link></li>
+              <li><Link href="/tools/video-editor" className="link-sweep hover:text-film-paper">Video editor</Link></li>
+              <li><Link href="/favorites" className="link-sweep hover:text-film-paper">Favorites</Link></li>
+              <li><Link href="/#privacy" className="link-sweep hover:text-film-paper">How it works</Link></li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-16 pt-8 border-t border-film-paper/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-film-paper/40">
+          <span>© 2026 Vertual. Built for the browser.</span>
+          <span>Nothing leaves your device.</span>
+        </div>
+      </div>
+    </footer>
+  );
+}
