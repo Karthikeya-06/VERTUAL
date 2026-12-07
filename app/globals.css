@@ -200,3 +200,29 @@ input[type="range"]::-moz-range-thumb {
   }
   .reveal { opacity: 1 !important; transform: none !important; }
 }
+
+/* ============================================================
+   Video editor — dynamic caption entrance animations (preview)
+   ============================================================ */
+@keyframes capPop {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.72); }
+  60%  { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes capFade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes capRise {
+  0%   { opacity: 0; transform: translate(-50%, calc(-50% + 0.5em)); }
+  100% { opacity: 1; transform: translate(-50%, -50%); }
+}
+.cap-pop  { animation: capPop  .34s cubic-bezier(.22,1.2,.36,1) both; }
+.cap-fade { animation: capFade .3s ease both; }
+.cap-rise { animation: capRise .38s cubic-bezier(.22,1,.36,1) both; }
+
+/* timeline playhead */
+.vx-playhead { box-shadow: 0 0 0 1px var(--paper); }
+@media (prefers-reduced-motion: reduce) {
+  .cap-pop, .cap-fade, .cap-rise { animation: none; }
+}
