@@ -28,6 +28,10 @@ const PATHS = {
   grid: <><rect x="4" y="4" width="6" height="6" rx="1" {...P} /><rect x="14" y="4" width="6" height="6" rx="1" {...P} /><rect x="4" y="14" width="6" height="6" rx="1" {...P} /><rect x="14" y="14" width="6" height="6" rx="1" {...P} /></>,
   lock: <><rect x="5" y="10" width="14" height="10" rx="2" {...P} /><path d="M8 10V7a4 4 0 018 0v3" {...P} /></>,
   sparkle: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" {...P} />,
+  sun: <><circle cx="12" cy="12" r="4" {...P} /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" {...P} /></>,
+  moon: <path d="M20 14.5A8 8 0 019.5 4 7 7 0 1020 14.5z" {...P} />,
+  heart: <path d="M12 20s-7-4.5-9.3-9A4.6 4.6 0 0112 6a4.6 4.6 0 019.3 5c-2.3 4.5-9.3 9-9.3 9z" {...P} />,
+  coffee: <><path d="M4 8h12v5a4 4 0 01-4 4H8a4 4 0 01-4-4z" {...P} /><path d="M16 9h2.5a2.5 2.5 0 010 5H16" {...P} /><path d="M7 3c0 1-1 1.5-1 2.5M11 3c0 1-1 1.5-1 2.5" {...P} /></>,
 };
 
 export default function Icon({ name, className = "w-5 h-5" }) {

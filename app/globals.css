@@ -21,6 +21,25 @@
   --foreground: var(--ink);
 }
 
+/* Dark theme — warm, editorial, same accent language.
+   Overriding the base tokens cascades through every --color-* utility. */
+html[data-theme="dark"] {
+  --paper: #171411;
+  --paper-2: #211c16;
+  --ink: #f3efe6;
+  --ink-soft: #cdc5b6;
+  --muted: #938c7d;
+  --line: #342d24;
+  --accent: #d1774a;
+  --accent-soft: #e7a277;
+  --film: #0f0d0a;
+  --film-paper: #efe9db;
+  --ok: #68b079;
+  --warn: #d8ab52;
+  --background: var(--paper);
+  --foreground: var(--ink);
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);
@@ -55,6 +74,7 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
+  transition: background-color 0.35s ease, color 0.35s ease;
 }
 
 ::selection {

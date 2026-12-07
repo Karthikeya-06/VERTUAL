@@ -6,11 +6,13 @@ const AppContext = createContext(null);
 
 const FAV_KEY = "vertual:favorites";
 const RECENT_KEY = "vertual:recents";
+const THEME_KEY = "vertual:theme";
 
 export function AppProvider({ children }) {
   const [favorites, setFavorites] = useState([]);
   const [recents, setRecents] = useState([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [theme, setTheme] = useState("light");
   const [ready, setReady] = useState(false);
 
   // Hydrate from localStorage
@@ -18,8 +20,22 @@ export function AppProvider({ children }) {
     try {
       setFavorites(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
       setRecents(JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"));
+      // the inline no-flash script already set data-theme; mirror it into state
+      const current = document.documentElement.getAttribute("data-theme") || "light";
+      setTheme(current);
     } catch {}
     setReady(true);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      try {
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem(THEME_KEY, next);
+      } catch {}
+      return next;
+    });
   }, []);
 
   const persist = (key, val) => {
@@ -68,6 +84,8 @@ export function AppProvider({ children }) {
         pushRecent,
         paletteOpen,
         setPaletteOpen,
+        theme,
+        toggleTheme,
       }}
     >
       {children}

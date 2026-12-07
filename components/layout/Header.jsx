@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/providers/AppProvider";
 import Icon from "@/components/ui/Icon";
+import { SUPPORT } from "@/lib/site";
 
 export default function Header() {
-  const { setPaletteOpen } = useApp();
+  const { setPaletteOpen, theme, toggleTheme } = useApp();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -51,6 +52,25 @@ export default function Header() {
           >
             <Icon name="star" className="w-4 h-4" />
           </Link>
+          <button
+            onClick={toggleTheme}
+            className="h-9 w-9 grid place-items-center rounded-full border border-line hover:border-ink hover:text-ink text-ink-soft transition-colors"
+            aria-label="Toggle light / dark theme"
+            title="Toggle theme"
+          >
+            <Icon name={theme === "dark" ? "sun" : "moon"} className="w-4 h-4" />
+          </button>
+          {SUPPORT.enabled && (
+            <a
+              href={SUPPORT.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:flex items-center gap-1.5 h-9 pl-3 pr-3.5 rounded-full bg-accent text-white hover:brightness-110 transition-all text-[13px] font-medium"
+              aria-label={SUPPORT.label}
+            >
+              <Icon name="coffee" className="w-4 h-4" /> Support
+            </a>
+          )}
         </div>
       </div>
     </header>
