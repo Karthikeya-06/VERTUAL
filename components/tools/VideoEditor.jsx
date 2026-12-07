@@ -153,6 +153,14 @@ export default function VideoEditor() {
 
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
+  // keep the preview's audio in sync with the active clip's mute / volume
+  useEffect(() => {
+    const v = videoRef.current; if (!v) return;
+    const c = clips[curIdx];
+    v.muted = !options.keepAudio || !c || !!c.muted;
+    v.volume = c ? Math.min(1, Math.max(0, c.volume ?? 1)) : 1;
+  }, [curIdx, clips, options.keepAudio]);
+
   // NLE-style keyboard shortcuts
   useEffect(() => {
     const onKey = (e) => {
@@ -490,7 +498,7 @@ export default function VideoEditor() {
           {/* stage */}
           <div className="bg-film p-4 grid place-items-center">
             <div ref={stageRef} className="relative w-full bg-black rounded-lg overflow-hidden select-none" style={{ aspectRatio: `${res.w} / ${res.h}`, maxHeight: "48vh" }} onPointerDown={() => setSel(null)}>
-              <video ref={videoRef} playsInline muted className="absolute inset-0 w-full h-full object-contain" style={{ filter: active ? effectById(active.effect).css : "none" }} />
+              <video ref={videoRef} playsInline className="absolute inset-0 w-full h-full object-contain" style={{ filter: active ? effectById(active.effect).css : "none" }} />
               {/* graphics overlays */}
               {visibleOvs.map((o) => (
                 <StageEl key={o.id} o={o} kind="overlay" selected={sel?.kind === "overlay" && sel.id === o.id} stageRef={stageRef} onDown={onOvDown} />
