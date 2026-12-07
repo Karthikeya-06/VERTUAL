@@ -32,6 +32,12 @@ const PATHS = {
   moon: <path d="M20 14.5A8 8 0 019.5 4 7 7 0 1020 14.5z" {...P} />,
   heart: <path d="M12 20s-7-4.5-9.3-9A4.6 4.6 0 0112 6a4.6 4.6 0 019.3 5c-2.3 4.5-9.3 9-9.3 9z" {...P} />,
   coffee: <><path d="M4 8h12v5a4 4 0 01-4 4H8a4 4 0 01-4-4z" {...P} /><path d="M16 9h2.5a2.5 2.5 0 010 5H16" {...P} /><path d="M7 3c0 1-1 1.5-1 2.5M11 3c0 1-1 1.5-1 2.5" {...P} /></>,
+  volume: <><path d="M4 9v6h4l5 4V5L8 9H4z" {...P} /><path d="M16.5 8.5a4 4 0 010 7M19 6a7 7 0 010 12" {...P} /></>,
+  mute: <><path d="M4 9v6h4l5 4V5L8 9H4z" {...P} /><path d="M17 9l4 4M21 9l-4 4" {...P} /></>,
+  razor: <><path d="M3 4l10 10M3 20l7-7" {...P} /><circle cx="16.5" cy="7.5" r="2.5" {...P} /><circle cx="16.5" cy="16.5" r="2.5" {...P} /></>,
+  trash: <><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M6 7l1 13a1 1 0 001 1h8a1 1 0 001-1l1-13" {...P} /></>,
+  duplicate: <><rect x="8" y="8" width="12" height="12" rx="2" {...P} /><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2" {...P} /></>,
+  keyboard: <><rect x="2.5" y="6" width="19" height="12" rx="2" {...P} /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" {...P} /></>,
 };
 
 export default function Icon({ name, className = "w-5 h-5" }) {

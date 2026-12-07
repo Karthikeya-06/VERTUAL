@@ -64,6 +64,7 @@ export default function VideoEditor() {
   const [resultSize, setResultSize] = useState(0);
   const [err, setErr] = useState("");
   const [showExport, setShowExport] = useState(false);
+  const [showKeys, setShowKeys] = useState(false);
 
   const videoRef = useRef(null);
   const stageRef = useRef(null);
@@ -152,21 +153,46 @@ export default function VideoEditor() {
 
   useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
 
-  // spacebar play/pause
+  // NLE-style keyboard shortcuts
   useEffect(() => {
     const onKey = (e) => {
-      if (e.code === "Space" && clips.length && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) {
-        e.preventDefault(); toggle();
+      if (!clips.length) return;
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return;
+      const frame = 1 / (options.fps || 30);
+      switch (e.code) {
+        case "Space": e.preventDefault(); toggle(); break;
+        case "KeyS": e.preventDefault(); splitAtPlayhead(); break;
+        case "KeyM": { const a = clips[curIdxRef.current]; if (a) toggleMute(a.id); break; }
+        case "KeyD": if (e.shiftKey) { const a = clips[curIdxRef.current]; if (a) duplicateClip(a.id); } break;
+        case "Delete": case "Backspace": { const a = clips[curIdxRef.current]; if (a) removeClip(a.id); break; }
+        case "Home": e.preventDefault(); seekTo(0); break;
+        case "End": e.preventDefault(); seekTo(total); break;
+        case "ArrowLeft": e.preventDefault(); seekTo(playheadRef.current - (e.shiftKey ? 1 : frame)); break;
+        case "ArrowRight": e.preventDefault(); seekTo(playheadRef.current + (e.shiftKey ? 1 : frame)); break;
+        default: break;
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggle, clips.length]);
+  }, [toggle, clips, seekTo, total, options.fps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- clip ops ----------
   const updClip = (id, patch) => setClips((p) => p.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   const removeClip = (id) => setClips((p) => { const n = p.filter((c) => c.id !== id); if (curIdxRef.current >= n.length) { curIdxRef.current = Math.max(0, n.length - 1); setCurIdx(curIdxRef.current); } return n; });
   const moveClip = (id, d) => setClips((p) => { const i = p.findIndex((c) => c.id === id); const j = i + d; if (j < 0 || j >= p.length) return p; const n = [...p]; [n[i], n[j]] = [n[j], n[i]]; return n; });
+  const toggleMute = (id) => setClips((p) => p.map((c) => (c.id === id ? { ...c, muted: !c.muted } : c)));
+  const duplicateClip = (id) => setClips((p) => { const i = p.findIndex((c) => c.id === id); if (i < 0) return p; const n = [...p]; n.splice(i + 1, 0, { ...p[i], id: uid() }); return n; });
+  const splitAtPlayhead = () => {
+    const i = curIdxRef.current; const c = clips[i]; if (!c) return;
+    const localSplit = c.start + (playheadRef.current - offsets[i]);
+    if (localSplit <= c.start + 0.15 || localSplit >= c.end - 0.15) return; // too close to an edge to split
+    setClips((p) => {
+      const idx = p.findIndex((x) => x.id === c.id); if (idx < 0) return p;
+      const left = { ...p[idx], end: localSplit };
+      const right = { ...p[idx], id: uid(), start: localSplit };
+      const n = [...p]; n.splice(idx, 1, left, right); return n;
+    });
+  };
 
   // ---------- overlays (graphics) ----------
   const addText = () => { const id = uid(); setOverlays((p) => [...p, { id, type: "text", cap: false, x: 0.5, y: 0.5, size: 0.09, text: "Your text", color: "#ffffff", bg: true, bgColor: "#191714", font: "Inter", weight: 700, stroke: null, start: 0, end: Math.max(2, total) }]); setSel({ kind: "overlay", id }); setTab("text"); };
@@ -308,7 +334,17 @@ export default function VideoEditor() {
                   <p className="text-[12px] font-medium truncate">{active.name}</p>
                   <Field label="Trim in" hint={fmt(active.start)}><input type="range" min="0" max={active.duration} step="0.1" value={active.start} onChange={(e) => updClip(active.id, { start: Math.min(parseFloat(e.target.value), active.end - 0.2) })} className="w-full" /></Field>
                   <Field label="Trim out" hint={fmt(active.end)}><input type="range" min="0" max={active.duration} step="0.1" value={active.end} onChange={(e) => updClip(active.id, { end: Math.max(parseFloat(e.target.value), active.start + 0.2) })} className="w-full" /></Field>
-                  <label className="flex items-center gap-2 text-[12px] cursor-pointer"><input type="checkbox" checked={active.muted} onChange={(e) => updClip(active.id, { muted: e.target.checked })} /> Mute this clip</label>
+                  <div className="pt-1 border-t border-line">
+                    <div className="flex items-center justify-between text-[12px] text-ink-soft mb-1.5 mt-2">
+                      <span className="flex items-center gap-1.5"><Icon name={active.muted ? "mute" : "volume"} className="w-4 h-4" /> Clip volume</span>
+                      <span className={active.muted ? "text-accent" : ""}>{active.muted ? "Muted" : `${Math.round((active.volume ?? 1) * 100)}%`}</span>
+                    </div>
+                    <input type="range" min="0" max="150" value={active.muted ? 0 : Math.round((active.volume ?? 1) * 100)} disabled={active.muted}
+                      onChange={(e) => { const v = parseInt(e.target.value); updClip(active.id, { volume: v / 100, muted: v === 0 }); }} className="w-full disabled:opacity-40" />
+                    <button onClick={() => toggleMute(active.id)} className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-accent">
+                      <Icon name={active.muted ? "volume" : "mute"} className="w-3.5 h-3.5" /> {active.muted ? "Unmute clip" : "Mute clip"}
+                    </button>
+                  </div>
                 </div>
               )}
               <p className="text-[11px] text-muted">Select a clip on the timeline to trim it. Drag more files onto the page to add clips.</p>
@@ -466,26 +502,41 @@ export default function VideoEditor() {
             </div>
           </div>
 
-          {/* transport */}
-          <div className="flex items-center gap-3 px-4 h-12 border-b border-line">
-            <button onClick={toggle} className="w-9 h-9 rounded-full bg-ink text-paper grid place-items-center hover:bg-accent transition-colors">
+          {/* transport + clip toolbar (pro NLE bar) */}
+          <div className="relative flex items-center gap-1.5 px-3 h-12 bg-film text-film-paper">
+            <button onClick={toggle} title="Play / Pause (Space)" className="w-9 h-9 rounded-full bg-film-paper text-film grid place-items-center hover:bg-accent hover:text-white transition-colors shrink-0">
               <Icon name={playing ? "pause" : "play"} className="w-4 h-4" />
             </button>
-            <span className="text-[12px] tabular-nums text-ink-soft">{fmt(playhead)} <span className="text-muted">/ {fmt(total)}</span></span>
-            <div className="ml-auto flex items-center gap-2 text-muted">
-              <Icon name="search" className="w-3.5 h-3.5" />
-              <input type="range" min="16" max="140" value={pxPerSec} onChange={(e) => setPxPerSec(parseInt(e.target.value))} className="w-24" title="Zoom timeline" />
+            <span className="text-[12px] tabular-nums text-film-paper/80 w-[92px] shrink-0">{fmt(playhead)} <span className="text-film-paper/40">/ {fmt(total)}</span></span>
+            <div className="w-px h-6 bg-film-paper/15 mx-0.5 shrink-0" />
+            <div className="flex items-center gap-0.5 overflow-x-auto">
+              <ToolBtn icon="razor" label="Split" hint="S" onClick={splitAtPlayhead} />
+              <ToolBtn icon={active?.muted ? "mute" : "volume"} label={active?.muted ? "Unmute" : "Mute"} hint="M" on={active?.muted} onClick={() => active && toggleMute(active.id)} />
+              <ToolBtn icon="duplicate" label="Duplicate" hint="⇧D" onClick={() => active && duplicateClip(active.id)} />
+              <ToolBtn icon="trash" label="Delete" hint="⌫" onClick={() => active && removeClip(active.id)} />
             </div>
+            <div className="ml-auto flex items-center gap-3 shrink-0">
+              <button onClick={() => setShowKeys((v) => !v)} title="Keyboard shortcuts" className={`transition-colors ${showKeys ? "text-film-paper" : "text-film-paper/50 hover:text-film-paper"}`}><Icon name="keyboard" className="w-4 h-4" /></button>
+              <div className="flex items-center gap-1.5 text-film-paper/50"><Icon name="search" className="w-3.5 h-3.5" /><input type="range" min="16" max="140" value={pxPerSec} onChange={(e) => setPxPerSec(parseInt(e.target.value))} className="w-20 sm:w-24" title="Zoom timeline" /></div>
+            </div>
+            {showKeys && (
+              <div className="absolute right-3 top-12 z-30 w-60 rounded-xl border border-line bg-paper text-ink shadow-xl p-3 text-[12px]">
+                <p className="font-medium mb-2">Keyboard shortcuts</p>
+                {[["Space", "Play / pause"], ["S", "Split at playhead"], ["M", "Mute / unmute clip"], ["⇧ D", "Duplicate clip"], ["⌫ / Del", "Delete clip"], ["← / →", "Nudge 1 frame"], ["⇧ ← / →", "Nudge 1 second"], ["Home / End", "Jump to start / end"]].map(([k, d]) => (
+                  <div key={k} className="flex items-center justify-between py-0.5"><span className="text-muted">{d}</span><kbd className="px-1.5 py-0.5 rounded bg-paper-2 border border-line text-[10px]">{k}</kbd></div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* multi-track timeline */}
-          <div className="p-3 overflow-x-auto bg-paper-2/40">
+          {/* multi-track timeline (pro dark) */}
+          <div className="p-3 overflow-x-auto bg-film text-film-paper border-t border-film-paper/10">
             <div style={{ width: trackW, minWidth: "100%" }}>
               {/* ruler */}
               <div className="relative h-5 mb-1 cursor-pointer" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); seekTo((e.clientX - r.left) / pxPerSec); }}>
                 {ticks.map((s) => (
                   <div key={s} className="absolute top-0 flex flex-col items-start" style={{ left: s * pxPerSec }}>
-                    <div className="w-px h-2 bg-line" /><span className="text-[9px] text-muted leading-none mt-0.5">{s}s</span>
+                    <div className="w-px h-2 bg-film-paper/25" /><span className="text-[9px] text-film-paper/40 leading-none mt-0.5">{s}s</span>
                   </div>
                 ))}
               </div>
@@ -502,8 +553,13 @@ export default function VideoEditor() {
                     {clips.map((c, i) => (
                       <div key={c.id} onClick={() => seekTo(offsets[i])} title={c.name}
                         className={`relative h-full rounded-md overflow-hidden border-2 cursor-pointer shrink-0 ${curIdx === i ? "border-accent" : "border-transparent"}`}
-                        style={{ width: Math.max(28, durs[i] * pxPerSec), backgroundImage: c.thumb ? `url(${c.thumb})` : "none", backgroundSize: "cover", backgroundColor: "#14110d" }}>
+                        style={{ width: Math.max(32, durs[i] * pxPerSec), backgroundImage: c.thumb ? `url(${c.thumb})` : "none", backgroundSize: "cover", backgroundColor: "#14110d" }}>
+                        {c.muted && <span className="absolute inset-0 bg-film/50 pointer-events-none" />}
                         <span className="absolute inset-x-0 bottom-0 bg-black/55 text-paper text-[9px] px-1 truncate">{c.name}</span>
+                        <button onClick={(e) => { e.stopPropagation(); toggleMute(c.id); }} title={c.muted ? "Unmute clip" : "Mute clip"}
+                          className={`absolute top-0.5 left-0.5 w-4 h-4 rounded grid place-items-center z-10 ${c.muted ? "bg-accent text-white" : "bg-black/50 text-paper hover:bg-black/75"}`}>
+                          <Icon name={c.muted ? "mute" : "volume"} className="w-2.5 h-2.5" />
+                        </button>
                         <span className="absolute top-0.5 right-0.5 flex gap-0.5">
                           <button onClick={(e) => { e.stopPropagation(); moveClip(c.id, -1); }} disabled={i === 0} className="w-4 h-4 rounded bg-black/50 text-paper text-[10px] grid place-items-center disabled:opacity-30">‹</button>
                           <button onClick={(e) => { e.stopPropagation(); moveClip(c.id, 1); }} disabled={i === clips.length - 1} className="w-4 h-4 rounded bg-black/50 text-paper text-[10px] grid place-items-center disabled:opacity-30">›</button>
@@ -596,11 +652,20 @@ function StageEl({ o, kind, selected, stageRef, onDown, animate }) {
   );
 }
 
+function ToolBtn({ icon, label, hint, on, onClick }) {
+  return (
+    <button onClick={onClick} title={`${label}${hint ? ` (${hint})` : ""}`}
+      className={`h-9 px-2 rounded-lg grid place-items-center text-[11px] gap-0.5 transition-colors ${on ? "bg-accent text-white" : "text-film-paper/80 hover:bg-film-paper/10"}`}>
+      <Icon name={icon} className="w-4 h-4" />
+    </button>
+  );
+}
+
 function Track({ label, icon, children }) {
   return (
     <div className="flex items-stretch gap-2 mb-1.5">
-      <div className="w-16 shrink-0 flex items-center gap-1 text-[10px] text-muted"><Icon name={icon} className="w-3.5 h-3.5" /> {label}</div>
-      <div className="flex-1 min-w-0 rounded-lg bg-paper/60 border border-line p-1">{children}</div>
+      <div className="w-16 shrink-0 flex items-center gap-1 text-[10px] text-film-paper/45"><Icon name={icon} className="w-3.5 h-3.5" /> {label}</div>
+      <div className="flex-1 min-w-0 rounded-lg bg-black/25 border border-film-paper/10 p-1">{children}</div>
     </div>
   );
 }
