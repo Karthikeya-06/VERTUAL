@@ -34,6 +34,7 @@ export default function Header() {
           <Link href="/#categories" className="link-sweep hover:text-ink transition-colors">Categories</Link>
           <Link href="/tools/video-editor" className="link-sweep hover:text-ink transition-colors">Video editor</Link>
           <Link href="/#privacy" className="link-sweep hover:text-ink transition-colors">How it works</Link>
+          <Link href="/#support" className="link-sweep hover:text-ink transition-colors">Support</Link>
         </nav>
 
         <div className="flex items-center gap-3">

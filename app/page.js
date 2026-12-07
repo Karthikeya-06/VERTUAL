@@ -5,6 +5,7 @@ import Reveal from "@/components/ui/Reveal";
 import ToolCard from "@/components/ui/ToolCard";
 import Icon from "@/components/ui/Icon";
 import { CATEGORIES, FEATURED, toolsByCategory, categoryCount, TOTAL_TOOLS } from "@/lib/tools";
+import { SUPPORT } from "@/lib/site";
 
 const MARQUEE = [
   "Video editing", "Transitions", "Image compression", "PDF merge",
@@ -116,6 +117,33 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Support / Contribute */}
+      {SUPPORT.enabled && (
+        <section id="support" className="mx-auto max-w-[1400px] px-5 sm:px-8 py-24">
+          <Reveal className="relative overflow-hidden rounded-3xl border border-line bg-paper-2/50 px-6 sm:px-14 py-16 text-center">
+            <div className="w-14 h-14 mx-auto mb-6 rounded-2xl bg-accent/12 text-accent grid place-items-center">
+              <Icon name="heart" className="w-7 h-7" />
+            </div>
+            <p className="eyebrow mb-4">Help keep it free</p>
+            <h2 className="display text-4xl sm:text-6xl max-w-3xl mx-auto mb-5">Support Vertual</h2>
+            <p className="text-[15px] sm:text-lg text-ink-soft leading-relaxed max-w-xl mx-auto mb-9">
+              {SUPPORT.blurb}
+            </p>
+            <a
+              href={SUPPORT.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2.5 h-12 px-7 rounded-full bg-accent text-white text-[15px] font-medium hover:brightness-110 transition-all"
+            >
+              <Icon name="coffee" className="w-5 h-5" /> {SUPPORT.label}
+            </a>
+            <p className="text-[12px] text-muted mt-6">
+              100% optional — every tool stays free whether you donate or not. Nothing leaves your device, ever.
+            </p>
+          </Reveal>
+        </section>
+      )}
     </>
   );
 }
